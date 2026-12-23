@@ -1,0 +1,82 @@
+name: Bahn-Statistik
+on:
+  schedule:
+    - cron: '17 3 * * 1'   # jeden Montag nachsehen, ob es einen neuen Monat gibt
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      test_monat:
+        description: 'Nur für einen Testlauf: Monat, z. B. 2026-11 (leer = normaler Lauf)'
+        required: false
+      test_region:
+        description: 'Testlauf: Region'
+        type: choice
+        default: Nordrhein-Westfalen
+        options: [alle, Baden-Württemberg, Bayern, Berlin, Brandenburg, Bremen, Hamburg, Hessen, Mecklenburg-Vorpommern, Niedersachsen, Nordrhein-Westfalen, Rheinland-Pfalz, Saarland, Sachsen, Sachsen-Anhalt, Schleswig-Holstein, Thüringen]
+      test_busse:
+        description: 'Testlauf: Busse mitzählen'
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency:
+  group: bahn
+jobs:
+  lauf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bisherige Daten holen
+        run: git clone --depth 1 --branch daten "https://github.com/$GITHUB_REPOSITORY" ../aus && rm -rf ../aus/.git || mkdir -p ../aus
+      - name: Version merken
+        run: |
+          # Version der App bleibt stehen, wenn keine neue gebaut wird
+          echo "ALT_VERSION=$(python3 -c "import json;print(json.load(open('../aus/monate.json'))['app'])" 2>/dev/null || echo 0)" >> "$GITHUB_ENV"
+          echo "APP_VERSION=$((GITHUB_RUN_NUMBER + 100))" >> "$GITHUB_ENV"
+      - name: Daten berechnen
+        id: daten
+        env:
+          TEST_MONAT: ${{ inputs.test_monat }}
+          TEST_REGION: ${{ inputs.test_region }}
+          TEST_BUSSE: ${{ inputs.test_busse }}
+        run: |
+          pip install --quiet duckdb==2.0.1
+          python3 daten/daten.py ../aus
+      - name: Entscheiden, ob eine neue APK nötig ist
+        id: plan
+        env:
+          NEU: ${{ steps.daten.outputs.neu }}
+          TEST: ${{ inputs.test_monat }}
+        run: |
+          apk=nein; if [ -z "$TEST" ] && { [ "$NEU" = ja ] || [ "$GITHUB_EVENT_NAME" != schedule ]; }; then apk=ja; fi
+          echo "apk=$apk" >> "$GITHUB_OUTPUT"
+      - name: APK bauen
+        if: steps.plan.outputs.apk == 'ja'
+        env:
+          APK_SCHLUESSEL: ${{ secrets.APK_SCHLUESSEL }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ -z "$APK_SCHLUESSEL" ]; then echo "::error::Das Secret APK_SCHLUESSEL fehlt. Siehe README."; exit 1; fi
+          sudo apt-get update -q && sudo apt-get install -y -q aapt apksigner zipalign dalvik-exchange libandroid-23-java >/dev/null
+          export SCHLUESSEL="$RUNNER_TEMP/schluessel.p12"
+          printf %s "$APK_SCHLUESSEL" | tr -d ' \r\n' | base64 -d > "$SCHLUESSEL"
+          android/bauen.sh ../aus "$APP_VERSION" bahn-statistik.apk
+          rm -f "$SCHLUESSEL"
+      - name: APK veröffentlichen
+        if: steps.plan.outputs.apk == 'ja'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v$APP_VERSION" bahn-statistik.apk --title "Bahn-Statistik 1.$APP_VERSION" --notes "Automatisch gebaut."
+      - name: Daten veröffentlichen
+        if: steps.plan.outputs.apk == 'ja' || steps.daten.outputs.neu == 'ja'
+        env:
+          APK: ${{ steps.plan.outputs.apk }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd ../aus
+          if [ "$APK" != ja ]; then python3 -c "import json,os;j=json.load(open('monate.json'));j['app']=int(os.environ['ALT_VERSION']);json.dump(j,open('monate.json','w'),ensure_ascii=False,separators=(',',':'))"; fi
+          git init -q -b daten && git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Daten aktualisiert"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" daten

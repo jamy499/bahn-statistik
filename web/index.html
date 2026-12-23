@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Bahn-Statistik</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="schrift.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1530);--ink:light-dark(#101a33,#eef2fb);--mut:light-dark(#55607a,#a9b5d0);--line:light-dark(#d9dfeb,#26365f);--soft:light-dark(#eef2fa,#142248);--sign:light-dark(#12399b,#16399a);--link:light-dark(#12399b,#9dbcff);--ok:#0aac23;--late:#fbb315;--part:#f18a59;--out:#dc3c3d;--unk:light-dark(#a5adbd,#66728f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,"DIN Alternate",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2{font-size:23px;line-height:1.2;font-weight:600}
+button,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #fbb315;outline-offset:2px}
+.w{max-width:1040px;margin:auto;padding-inline:16px}.mut{color:var(--mut);font-size:15px}
+section{padding-block:26px;border-top:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--sign);color:#fff;padding-block:14px 16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}h1{font-size:21px;font-weight:600}
+.top select{min-height:44px;border:1px solid #8ea8ea;border-radius:6px;background:#0c2a78;color:#fff;font-size:16px;padding-inline:8px;max-width:62%}.top option{background:#fff;color:#101a33}
+nav{display:grid;grid-template-columns:1.3fr 1.2fr .8fr;gap:4px;margin-block:12px;background:#0c2a78;border-radius:8px;padding:4px}
+nav a{color:#fff;text-decoration:none;text-align:center;font-weight:600;min-height:44px;display:grid;place-items:center;border-radius:6px}
+nav a[aria-current]{background:#fff;color:#12399b}
+.fil[hidden]{display:none}.fil:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:10px}.fil label{font-size:14px}
+.fil select{display:block;width:100%;min-height:44px;border:1px solid #8ea8ea;border-radius:6px;background:#0c2a78;color:#fff;padding-inline:10px;font-size:16px}
+.step{display:grid;grid-template-columns:44px 1fr 44px;border:1px solid #8ea8ea;border-radius:6px;overflow:hidden;background:#0c2a78}
+.step button,.step input{border:0;background:none;color:#fff;min-height:42px;font-size:20px;text-align:center;width:100%;padding:0}.step button{background:#24489f}
+.step input{appearance:textfield;-moz-appearance:textfield;font-weight:600}.step input::-webkit-inner-spin-button{appearance:none}
+.fil option{background:#fff;color:#101a33}
+</style>
+<header><div class="w"><div class="top"><h1>Bahn-Statistik</h1><select id="mon" aria-label="Monat"></select></div>
+<nav aria-label="Bereiche"><a href="#fahrten">Meine Fahrten</a><a href="#deutschland">Deutschland</a><a href="#daten">Daten</a></nav>
+<div class="fil" id="fil"><label>Zugart<select id="art"><option value="A">Alle</option><option value="F">Fernverkehr</option><option value="R">Regionalverkehr</option><option value="S">S-Bahn</option></select></label>
+<div><label for="gr">Verspätet ab (Minuten)</label><div class="step"><button id="mi" aria-label="Eine Minute weniger">−</button><input id="gr" type="number" inputmode="numeric" min="1" max="60" value="6"><button id="pl" aria-label="Eine Minute mehr">+</button></div></div></div></div></header>
+<style>
+.sign{display:flex;gap:12px;align-items:center;justify-content:space-between;padding-top:20px}.sign h2{font-size:30px}
+.btn{flex:none;min-height:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--line);background:var(--soft);font-weight:600}
+.btn[aria-pressed=true]{background:var(--sign);color:#fff;border-color:var(--sign)}
+.big{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;padding-block:18px;align-items:end}
+.big b{display:block;font-size:clamp(50px,15vw,92px);line-height:1;font-weight:600;font-variant-numeric:tabular-nums}.big div+div b{font-size:clamp(34px,9vw,58px);color:var(--mut)}
+.bar{display:flex;gap:2px;height:20px}.bar i{border-radius:3px;min-width:2px}
+.key{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));column-gap:32px}
+.key li{display:grid;grid-template-columns:14px 1fr auto 62px;gap:8px;align-items:center;padding-block:6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.key li>:nth-child(n+3){text-align:right}
+.key i,.dot{width:12px;height:12px;border-radius:3px;display:inline-block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px;padding-block:16px}
+.card{display:block;text-decoration:none;color:inherit;background:var(--soft);border-radius:8px;padding:14px}
+.card header,.card .h{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:19px}.card .bar{height:12px;margin-block:10px}
+.cols{display:flex;gap:2px;height:150px;align-items:end;margin-top:14px;border-bottom:1px solid var(--mut)}
+.cols button{flex:1;height:100%;padding:0;border:0;background:none;display:flex;flex-direction:column;justify-content:end;gap:1px}
+.cols i{display:block;width:100%}.cols i:first-child{border-radius:3px 3px 0 0}.cols button:hover,.cols button.on{background:var(--soft)}
+.ax{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.read{min-height:52px;margin-top:8px;font-size:15px}
+.heat{display:grid;grid-template-columns:26px repeat(24,1fr);gap:2px;margin-top:14px;font-size:13px;align-items:center}
+.heat button{height:28px;border:0;padding:0;border-radius:2px}.heat button.on{outline:2px solid var(--ink)}
+.rk{list-style:none;padding:0;margin:12px 0 0}.rk a{display:grid;grid-template-columns:1fr auto;gap:2px 12px;color:inherit;text-decoration:none;padding-block:9px;min-height:44px}
+.rk em{grid-column:1/-1;height:8px;border-radius:0 4px 4px 0;background:var(--c,#257de0)}.rk b{font-variant-numeric:tabular-nums}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px}.cal span{text-align:center;font-size:13px;color:var(--mut)}
+.cal button{min-height:52px;border:0;border-radius:6px;padding:3px 0;line-height:1.15;color:#101a33;font-size:13px}.cal button b{display:block;font-size:16px}.cal button.on{outline:3px solid var(--ink);outline-offset:1px}
+.run{list-style:none;padding:0;margin:12px 0 0}.run li{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center;padding-block:7px;border-bottom:1px solid var(--line)}
+.zl{list-style:none;margin:12px 0;padding:0;max-height:380px;overflow-y:auto;border:1px solid var(--line);border-radius:8px}
+.zl label{display:grid;grid-template-columns:24px 1fr auto;gap:8px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer;line-height:1.3}.zl label:has(:checked){background:var(--soft)}
+.zl input,.dl input,.opt input{width:22px;height:22px;margin:0;accent-color:#257de0}.zl small,.dl small{display:block;color:var(--mut);font-size:14px}.zl b{font-variant-numeric:tabular-nums}.zl .btn{width:100%;border:0}
+.zf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.zf label{font-size:15px;display:grid;gap:4px}.zf select,.zf input{min-height:46px;width:100%;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:inherit;padding-inline:10px;font:inherit;font-size:16px}
+.find{padding-block:18px;border-top:0}.find input{width:100%;min-height:50px;border:2px solid var(--sign);border-radius:8px;background:var(--bg);color:inherit;font:inherit;font-size:17px;padding-inline:14px;margin-top:10px}.find .ort{min-height:46px;border:1px solid var(--line);font-size:16px}
+.hit{list-style:none;margin:8px 0 0;padding:0}.hit a{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;min-height:54px;padding-block:7px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}.hit a:hover{background:var(--soft)}.hit small{display:block;color:var(--mut);font-size:14px}.hit b{font-weight:600}
+.demo{background:#fbb315;color:#101a33;border-radius:8px;padding:10px 14px;margin-top:18px;font-weight:500}
+.opt{display:grid;gap:8px;margin-top:12px}.opt label{display:grid;grid-template-columns:24px 1fr;gap:10px;background:var(--soft);border-radius:8px;padding:12px;cursor:pointer}
+.dl{list-style:none;margin:12px 0;padding:0}.dl li{display:grid;grid-template-columns:24px 1fr auto;gap:4px 12px;align-items:center;min-height:52px;padding-block:6px;border-bottom:1px solid var(--line)}.dl em{grid-column:2/-1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.dl em i{display:block;height:100%;background:#257de0}.dl .btn{padding:4px 10px}
+.sum{position:sticky;bottom:0;background:var(--bg);padding-block:12px;border-top:1px solid var(--line)}.sum .go{width:100%;margin-top:6px}
+.add{display:grid;gap:14px;max-width:460px}.add label{display:grid;gap:4px;font-size:15px}.go{background:var(--sign);color:#fff;min-height:48px}.go:disabled{opacity:.5}
+.add select{min-height:48px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding-inline:10px;width:100%;font-size:16px}#rl{min-height:44px;margin-top:12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding-inline:10px;font-size:16px;max-width:100%}
+@media(min-width:800px){.two{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}.big{max-width:720px}}
+footer{padding-block:22px 40px;border-top:1px solid var(--line);font-size:15px;color:var(--mut)}footer p+p{margin-top:8px}footer a,.back{color:var(--link)}
+.back{display:inline-block;padding-block:14px 0}
+</style>
+<main class="w" id="app"><p style="padding-block:30px">Daten werden geladen …</p></main>
+<footer><div class="w" style="padding:0 16px"><p>ICE-Verläufe über die ganze Fahrt gibt es nur für die Züge aus deinen Einstellungen. Dein Standort bleibt auf dem Handy.</p>
+<p>„Ehrlich pünktlich“ zählt Ausfälle und Teilausfälle als nicht pünktlich. „Nach DB-Art“ lässt sie weg und zählt fest bis unter 6 Minuten; das ist nachgerechnet, nicht die amtliche Zahl. „Alle“ enthält auch Busse. Halte, zu denen keine Echtzeitmeldung kam, sind in den Daten nicht immer erkennbar und können als pünktlich erscheinen.</p>
+<p>Quelle: Deutsche Bahn, aufbereitet von <a href="https://huggingface.co/datasets/piebro/deutsche-bahn-data">piebro/deutsche-bahn-data</a>, CC BY 4.0. Bundesland und Ort aus dem Stationsverzeichnis der Deutschen Bahn (<a href="https://github.com/derhuerst/db-stations">db-stations</a>, CC BY 4.0).</p></div></footer>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s),app=$('#app'),TG=['Mo','Di','Mi','Do','Fr','Sa','So'];
+const nf=(x,d=0)=>x.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d}),pc=x=>isFinite(x)?nf(x*100,1)+' %':'–';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let M={tage:30,wtag:0,monat:'2026-01',id:''},Q={repo:'',version:1},MO=[],BUILT=[],ONLINE=null,REPO='',APPNEU=0;const MNAME=()=>M.name.replace(/^Test: /,'').split(' ')[0];
+let D,ST,NM,LN,TOP,ZG,rank='un',rl='30',day={},LD={},sel={l:'Nordrhein-Westfalen',o:'Marl',b:''};
+try{sel={...sel,...JSON.parse(localStorage.getItem('sel'))}}catch{}
+let fav=['zug-599','bf-Köln Hbf','zug-618'];try{const f=JSON.parse(localStorage.getItem('fav'));if(Array.isArray(f))fav=f}catch{}
+const save=()=>{try{localStorage.setItem('fav',JSON.stringify(fav))}catch{}};
+const art=()=>$('#art').value,gr=()=>lim;let lim=6;try{const n=+localStorage.getItem('min');if(n>=1&&n<=60)lim=Math.round(n)}catch{}
+$('#gr').value=lim;
+const add=(a,b)=>{const r=a.length>b.length?[...a]:[...b],s=a.length>b.length?b:a;s.forEach((v,i)=>r[i]+=v);return r},tot=rs=>rs.reduce(add,[0,0,0,0,0]);
+const from=(a,m)=>{let s=0;for(let i=5+m;i<a.length;i++)s+=a[i];return s};
+const rowsOf=(g,f,n)=>{const m=new Map();(art()=='A'?Object.keys(g).filter(k=>'FRSB'.includes(k)):[art()]).forEach(k=>g[k]?.[f].forEach(r=>{const q=r.slice(0,n).join('-'),v=r.slice(n);m.set(q,m.has(q)?add(m.get(q),v):v)}));return[...m].map(([q,v])=>[...q.split('-').map(Number),v]).sort((a,b)=>a[0]-b[0]||a[1]-b[1])};
+const calc=a=>{const[x,p,u,er,sum]=a,run=from(a,0),late=from(a,lim),k=run+x+p;return{n:k+u,k,run,late,ok:run-late,x,p,u,er,hon:(run-late)/k,db:(run-from(a,6))/run,avg:sum/run}};
+const parts=c=>[['Pünktlich',c.ok,'--ok'],['Verspätet',c.late,'--late'],['Teilweise ausgefallen',c.p,'--part'],['Ausgefallen',c.x,'--out'],['Unbekannt',c.u,'--unk']];
+const bar=c=>`<div class="bar" aria-hidden="true">${parts(c).filter(p=>p[1]).map(p=>`<i style="flex:${p[1]};background:var(${p[2]})"></i>`).join('')}</div>`;
+const key=(c,t)=>`<ul class="key">${parts(c).filter(p=>p[1]||p[0]!='Unbekannt').map(p=>`<li><i style="background:var(${p[2]})"></i><span>${p[0]}</span><span>${nf(p[1])}</span><b>${pc(p[1]/t)}</b></li>`).join('')}</ul>`;
+const head=c=>`<div class="big"><div><b>${pc(c.hon)}</b>ehrlich pünktlich</div><div><b>${pc(c.db)}</b>nach DB-Art</div></div>${bar(c)}${key(c,c.n)}
+<p class="mut" style="margin-top:12px">${nf(c.n)} Halte. Ø ${nf(c.avg,1)} Minuten Verspätung, Ausfälle nicht eingerechnet.${c.x?` Bei ${nf(c.er)} ausgefallenen Halten ist ein Ersatz vermerkt.`:''}</p>`;
+const colChart=(id,rows,lab)=>{const v=rows.map(r=>{const c=calc(r.a);return{...r,c,s:[c.x/c.k,c.p/c.k,c.late/c.k]}}),mx=Math.max(...v.map(r=>r.s[0]+r.s[1]+r.s[2]),.01);
+ setTimeout(()=>{const el=$('#'+id),rd=$('#'+id+'r');if(!el)return;const sh=i=>{const r=v[i];[...el.children].forEach((b,j)=>b.classList.toggle('on',i==j));rd.innerHTML=`<b>${lab(r)}:</b> ${pc(1-r.c.hon)} nicht pünktlich (${pc(r.s[2])} verspätet, ${pc(r.s[1])} teilweise, ${pc(r.s[0])} ausgefallen)`};
+ el.onclick=el.onpointerover=el.onfocusin=e=>{const b=e.target.closest('button');if(b)sh([...el.children].indexOf(b))};sh(v.reduce((m,r,i)=>r.c.hon<v[m].c.hon?i:m,0))});
+ return `<div class="cols" id="${id}">${v.map(r=>`<button aria-label="${lab(r)}, ${pc(1-r.c.hon)} nicht pünktlich">${['--out','--part','--late'].map((k,i)=>`<i style="height:${r.s[i]/mx*100}%;background:var(${k})"></i>`).join('')}</button>`).join('')}</div><div class="ax"><span>${lab(v[0])}</span><span>${lab(v[Math.floor(v.length/2)])}</span><span>${lab(v.at(-1))}</span></div><p class="read" id="${id}r" aria-live="polite"></p>`};
+const RAMP=['#cce3fd','#9dc8f7','#6aabf1','#338ced','#2370cd','#1757ac','#0e3d7e'];
+function heat(wh){const m={};wh.forEach(r=>m[r[0]+'-'+r[1]]=calc(r[2]));const vs=Object.values(m).filter(c=>c.k>=200).map(c=>1-c.hon),lo=Math.min(...vs),hi=Math.max(...vs);
+ setTimeout(()=>{const el=$('#heat');if(!el)return;const sh=b=>{const[w,h]=b.dataset.k.split('-'),c=m[b.dataset.k];$('button.on',el)?.classList.remove('on');b.classList.add('on');$('#heatr').innerHTML=`<b>${TG[w]}, ${h}–${+h+1} Uhr:</b> `+(c?`${pc(1-c.hon)} nicht pünktlich, davon ${pc(c.x/c.k)} ausgefallen (${nf(c.k)} Halte)`:'keine Halte')};
+ el.onclick=el.onpointerover=el.onfocusin=e=>e.target.dataset.k&&sh(e.target);sh($('[data-k="4-16"]',el))});
+ let o='';for(let w=0;w<7;w++){o+=`<span>${TG[w]}</span>`;for(let h=0;h<24;h++){const c=m[w+'-'+h],i=c&&c.k>=200?Math.min(6,Math.floor((1-c.hon-lo)/(hi-lo||1)*7)):-1;o+=`<button tabindex="${h%6?-1:0}" data-k="${w}-${h}" aria-label="${TG[w]} ${h} Uhr" style="background:${i<0?'var(--line)':RAMP[i]}"></button>`}}
+ return `<div class="heat" id="heat">${o}</div><div class="ax" style="padding-left:28px"><span>0 Uhr</span><span>6</span><span>12</span><span>18</span><span>23</span></div><p class="mut">Hell: ${pc(lo)}, dunkel: ${pc(hi)} nicht pünktlich. Grau: zu wenige Halte.</p><p class="read" id="heatr" aria-live="polite"></p>`}
+const star=id=>`<button class="btn" data-fav="${esc(id)}" aria-pressed="${fav.includes(id)}">${fav.includes(id)?'Gemerkt':'Merken'}</button>`;
+const land=i=>LD[i]??=hol(`land-${i}.jz`).then(a=>{a.forEach(s=>ST[s.id].d=s);LD[i].ok=1}).catch(e=>{delete LD[i];throw e});
+const need=ls=>{const w=[...new Set(ls)].filter(i=>!LD[i]?.ok);if(!w.length)return'';Promise.all(w.map(land)).then(()=>draw(),()=>{const p=$('#lade');if(p)p.textContent='Die Bahnhofsdaten konnten nicht geladen werden. Bitte lade die Seite neu.'});return'<p id="lade" style="padding-block:16px">Bahnhofsdaten werden geladen …</p>'};
+function de(){const dr=rowsOf(D,'d',1),wh=rowsOf(D,'wh',2),w=rl=='30'?'':need([+rl]);const rk=w?[]:(rl=='30'?TOP:Object.values(ST).filter(s=>s.l==rl).map(s=>s.d)).map(g=>[g.id,tot(rowsOf(g,'h',1).map(r=>r[1]))]).filter(([,t])=>calc(t).k>=500).map(([n,t])=>{const c=calc(t);return[n,rank=='un'?1-c.hon:rank=='x'?(c.x+c.p)/c.k:c.avg,c]}).sort((a,b)=>b[1]-a[1]).slice(0,10),mx=rk[0]?.[1]||1;
+ return `<div class="sign"><h2>Deutschland</h2></div>${head(calc(tot(dr.map(r=>r[1]))))}
+ <div style="height:26px"></div><section><h2>Nicht pünktlich nach Tag</h2>${colChart('tag',dr.map(([i,a])=>({a,i})),r=>`${r.i}.${+M.monat.slice(5)}.`)}</section>
+ <section><h2>Wann es am häufigsten klemmt</h2>${heat(wh)}</section>
+ <section><h2>Die schwächsten Bahnhöfe</h2><select id="rl" aria-label="Region der Rangliste"><option value="30">30 große Bahnhöfe</option>${LN.map((n,i)=>`<option value="${i}" ${rl==i?'selected':''}>${n}</option>`).join('')}</select><div class="seg">${[['un','Nicht pünktlich'],['x','Ausfälle'],['avg','Ø Minuten']].map(([k,t])=>`<button class="btn" data-rank="${k}" aria-pressed="${rank==k}">${t}</button>`).join('')}</div>
+ ${w}<ol class="rk">${rk.map(([n,v])=>`<li><a href="#bf-${n}"><span>${esc(ST[n].n)}</span><b>${rank=='avg'?nf(v,1)+' min':pc(v)}</b><em style="width:${v/mx*100}%;${rank=='x'?'--c:var(--out)':''}"></em></a></li>`).join('')}</ol>${w||rk.length?'':'<p class="read">Für diese Auswahl gibt es zu wenige Halte.</p>'}<p class="mut">Nur Bahnhöfe mit mindestens 500 Halten im Monat.</p></section>`}
+function bf(id){const s=ST[id],n=s.n,w=need([s.l]);const H=`<a class="back" href="#fahrten">Zurück zu Meine Fahrten</a><div class="sign"><div><h2>${esc(n)}</h2><p class="mut">${esc(s.o)}, ${LN[s.l]}</p></div>${star('bf-'+id)}</div>`;if(w)return H+w;const hr=rowsOf(s.d,'h',1),t=tot(hr.map(r=>r[1]));
+ if(!hr.length)return H+'<p style="padding-block:24px">Diese Zugart hält hier nicht. Wähle oben eine andere.</p>';
+ return `${H}${head(calc(t))}<div style="height:26px"></div><section id="zs"><h2>Züge auswählen</h2><div id="zb"><p class="read">Zugliste wird geladen …</p></div><div id="zr"></div></section><div class="two"><section><h2>Nicht pünktlich nach Uhrzeit</h2>${colChart('std',hr.map(([i,a])=>({a,i})),r=>r.i+' Uhr')}</section><section><h2>Nicht pünktlich nach Wochentag</h2>${colChart('wt',rowsOf(s.d,'w',1).map(([i,a])=>({a,i})),r=>TG[r.i])}</section></div>`}
+const AL='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';let SH={},zw={},zq={id:'',l:'',q:'',n:60};try{zw=JSON.parse(localStorage.getItem('zw2'))||{}}catch{}
+const shard=n=>SH[n]??=hol(`z/${n}.jz`).catch(e=>{delete SH[n];throw e});
+const zlab=z=>z[1]=='Bus'?'Bus '+z[3]:z[3]?(/^\d/.test(z[3])?z[1]+' '+z[3]:z[3]):z[1]+' '+z[2],zlin=z=>z[3]?zlab(z):z[1],zkey=z=>z[1]+'|'+z[2]+'|'+z[4];
+const zarr=s=>{const a=[0,0,0,0,0,...Array(61).fill(0)];for(const c of s){if(c=='.')continue;if(c=='-'||c=='+'){a[0]++;if(c=='+')a[3]++}else if(c=='~')a[1]++;else if(c=='?')a[2]++;else a[5+AL.indexOf(c)]++}return a};
+const zavg=a=>{let s=0,n=0,l=0,m=0;for(let i=5;i<a.length;i++){const d=i-5;n+=a[i];s+=d*a[i];if(d>=lim){m+=a[i];l+=d*a[i]}}return[s/n,l/m]},mi=x=>isFinite(x)?nf(x,1)+' min':'–';
+const zday=c=>c=='.'?null:c=='-'||c=='+'?['Ausfall','--out']:c=='~'?['Teil','--part']:c=='?'?['?','--unk']:(m=>[m==60?'60+':'+'+m,m>=lim?'--late':'--ok'])(AL.indexOf(c));
+function zugbox(id){const s=ST[id];if(s.z==null){$('#zb').innerHTML='<p class="read">Für diesen Bahnhof gibt es keine Zugliste.</p>';return}
+ shard(s.z).then(a=>{const d=a.find(x=>x.id==id);if(!$('#zb')||location.hash!='#bf-'+id||!d)return;if(zq.id!=id)zq={id,l:'',q:'',n:60};
+  const all=d.z.filter(z=>art()=='A'||z[0]==art()),zc={};all.forEach(z=>zc[z[5]]=(zc[z[5]]||0)+z[6].replace(/\./g,'').length);const zs=Object.keys(zc).sort((x,y)=>zc[y]-zc[x]);if(!zs.includes(zq.l))zq.l='';
+  $('#zb').innerHTML=`<p class="mut">Kreuze einen oder mehrere Züge an. Prozent: ehrlich pünktlich an diesem Bahnhof.</p><div class="zf"><label>Richtung<select id="zli"><option value="">Alle Richtungen</option>${zs.map(i=>`<option value="${i}" ${i==zq.l?'selected':''}>${esc(d.ziel[i]||'unbekannt')}</option>`).join('')}</select></label><label>Zug suchen<input id="zqu" type="search" placeholder="z. B. S9" value="${esc(zq.q)}"></label></div><ul class="zl" id="zl" tabindex="0" aria-label="Züge"></ul><div class="seg"><button class="btn" id="zno">Auswahl löschen</button></div>`;
+  let G=[],F=[];const sel=()=>zw[id]||=[],keep=()=>{try{localStorage.setItem('zw2',JSON.stringify(zw))}catch{}};
+  const group=()=>{const m={};all.forEach(z=>{if(zq.l&&z[5]!=zq.l)return;const g=m[zlab(z)]??={k:zlab(z),z:[],zi:{}};g.z.push(z);g.zi[z[5]]=(g.zi[z[5]]||0)+z[6].replace(/\./g,'').length});G=Object.values(m);G.forEach(g=>{g.c=calc(g.z.map(z=>zarr(z[6])).reduce(add));g.zt=Object.keys(g.zi).sort((x,y)=>g.zi[y]-g.zi[x]).slice(0,2).map(i=>d.ziel[i]).filter(Boolean).join(' und ')});G.sort((x,y)=>y.c.n-x.c.n)};
+  const list=()=>{const q=zq.q.trim().toLowerCase().replace(/\s/g,'');F=G.filter(g=>!q||g.k.toLowerCase().replace(/\s/g,'').includes(q));const on=new Set(sel());
+   $('#zl').innerHTML=F.slice(0,zq.n).map(g=>`<li><label><input type="checkbox" value="${esc(g.k)}" ${on.has(g.k)?'checked':''}><span><b>${esc(g.k)}</b><small>${g.zt?'nach '+esc(g.zt)+', ':''}${nf(g.c.n)} ${g.c.n==1?'Halt':'Halte'}</small></span><b style="text-align:right">${pc(g.c.hon)}<small>Ø ${mi(zavg(g.z.map(z=>zarr(z[6])).reduce(add))[0])}</small></b></label></li>`).join('')+(F.length>zq.n?`<li><button class="btn" id="zmo">Weitere ${F.length-zq.n} anzeigen</button></li>`:'')||'<li style="padding:14px">Kein Zug gefunden.</li>'};
+  const res=()=>{const on=new Set(sel()),X=G.filter(g=>on.has(g.k));if(!X.length){$('#zr').innerHTML=on.size?'<p class="read">Dein Zug fährt nicht in diese Richtung oder passt nicht zur Zugart.</p>':'';return}
+   const zz=X.flatMap(g=>g.z),c=calc(zz.map(z=>zarr(z[6])).reduce(add)),one=X.length==1,tg=Array.from({length:M.tage},(_,i)=>zz.map(z=>z[6][i]).join('').replace(/\./g,'')),cal=one&&tg.every(s=>s.length<2),days=tg.map((s,i)=>({i:i+1,a:zarr(s)})).filter(r=>calc(r.a).k);
+   const hm={};zz.forEach(z=>{if(z[4])(hm[+z[4].slice(0,2)]??=[]).push(zarr(z[6]))});const hrs=Object.keys(hm).map(k=>({i:+k,a:hm[k].reduce(add)})).filter(r=>calc(r.a).k).sort((x,y)=>x.i-y.i);
+   $('#zr').innerHTML=`<h2 style="margin-top:28px">${esc(X.length<4?X.map(g=>g.k).join(' + '):X.length+' Züge zusammen')}${zq.l?' nach '+esc(d.ziel[zq.l]):''}</h2><div class="big"><div><b>${pc(c.hon)}</b>ehrlich pünktlich</div><div><b>${pc(c.db)}</b>nach DB-Art</div></div>${(([a,l])=>`<div class="big" style="padding-top:0"><div><b style="font-size:clamp(34px,9vw,58px)">${mi(a)}</b>Verspätung im Schnitt</div><div><b>${mi(l)}</b>im Schnitt, wenn verspätet</div></div>`)(zavg(zz.map(z=>zarr(z[6])).reduce(add)))}${bar(c)}${key(c,c.n)}<p class="mut" style="margin-top:10px">Schnitt ohne Ausfälle. Mehr als 60 Minuten zählen als 60.</p>`+
+   (one?'':`<h3 style="margin-top:22px">Im Vergleich</h3><ul class="rk">${[...X].filter(g=>g.c.k).sort((x,y)=>x.c.hon-y.c.hon).map(g=>`<li><a><span>${esc(g.k)}</span><b>${pc(g.c.hon)}</b><em style="width:${g.c.hon*100}%"></em></a></li>`).join('')}</ul>`)+
+   (cal?`<h3 style="margin-top:22px">Jeder Tag im ${MNAME()}</h3><p class="mut">Verspätung in Minuten</p><div class="cal">${TG.map(t=>`<span>${t}</span>`).join('')}${'<span></span>'.repeat(M.wtag)}${tg.map((ch,i)=>{const y=ch&&zday(ch);return y?`<button style="background:var(${y[1]});cursor:default" tabindex="-1"><b>${i+1}</b>${y[0]}</button>`:`<span style="align-self:center">${i+1}<br>–</span>`}).join('')}</div>`
+    :(days.length?`<h3 style="margin-top:22px">Nicht pünktlich nach Tag</h3>${colChart('zt',days,r=>r.i+'.'+(+M.monat.slice(5))+'.')}`:'')+(hrs.length>1?`<h3 style="margin-top:14px">Nicht pünktlich nach Uhrzeit</h3>${colChart('zh',hrs,r=>r.i+' Uhr')}`:''))};
+  $('#zli').onchange=e=>{zq.l=e.target.value;zq.n=60;group();list();res()};$('#zqu').oninput=e=>{zq.q=e.target.value;zq.n=60;list()};
+  $('#zl').onchange=e=>{const k=e.target.value;zw[id]=e.target.checked?[...sel(),k]:sel().filter(x=>x!=k);keep();res()};
+  $('#zl').onclick=e=>{if(e.target.id=='zmo'){zq.n+=60;const y=$('#zl').scrollTop;list();$('#zl').scrollTop=y}};
+  $('#zno').onclick=()=>{zw[id]=[];keep();list();res()};group();
+  list();res()}).catch(()=>{const p=$('#zb');if(p)p.innerHTML='<p class="read">Die Zugliste konnte nicht geladen werden. Bitte lade die Seite neu.</p>'})}
+const gb=m=>m>=1e9?nf(m/1e9,1)+' GB':m>=1e6?nf(m/1e6,1)+' MB':nf(Math.ceil(m/1e3))+' KB';
+const basis=()=>`https://raw.githubusercontent.com/${REPO}/daten/`,okRepo=s=>/^[A-Za-z0-9][A-Za-z0-9-]*\/[\w.-]+$/.test(s);
+const lager=()=>caches.open('bahn-daten'),ckey=(m,p)=>m.lokal?`https://speicher.invalid/lokal/${m.id}/${p}`:`https://speicher.invalid/${REPO||'app'}/${m.stand}/${m.id}/${p}`;
+let LOK=[],HF=[],HFOK=null;try{LOK=JSON.parse(localStorage.getItem('lokal'))||[];HF=JSON.parse(localStorage.getItem('hf'))||[]}catch{}
+const merkLok=()=>{try{localStorage.setItem('lokal',JSON.stringify(LOK))}catch{}},misch=gh=>[...BUILT,...LOK.filter(l=>!BUILT.some(b=>b.id==l.id)),...gh.filter(g=>g.id=='test'||![...BUILT,...LOK].some(b=>b.id==g.id))].sort((a,b)=>(a.id=='test')-(b.id=='test')||(a.id<b.id?-1:1));
+const MNL=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'],hname=i=>MNL[+i.slice(5)-1]+' '+i.slice(0,4),hmb=h=>h.size*(h.size>2e8?.4:.32);
+async function hfListe(){try{const r=await fetch('https://huggingface.co/api/datasets/piebro/deutsche-bahn-data/tree/main/monthly_processed_data');if(!r.ok)throw 0;HF=(await r.json()).map(f=>({id:(f.path.match(/data-(20\d\d-\d\d)\.parquet$/)||[])[1],size:+f.size})).filter(f=>f.id).sort((a,b)=>a.id<b.id?1:-1);HFOK=true;try{localStorage.setItem('hf',JSON.stringify(HF))}catch{}}catch{HFOK=false}}
+const entpacke=async b=>JSON.parse(await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).text());
+async function roh(m,p,merken=true){const c=m.id=='test'?null:await lager().catch(()=>null),k=ckey(m,p),t=c&&await c.match(k);if(t)return t.blob();if(m.lokal)throw 0;
+ const b=BUILT.find(x=>x.id==m.id&&x.stand==m.stand);const r=await fetch(b?`daten/${m.id}/${p}`:basis()+m.id+'/'+p+'?s='+m.stand+(m.id=='test'?Date.now():''));if(!r.ok)throw 0;const x=await r.blob();if(c&&!b&&merken)await c.put(k,new Response(x)).catch(()=>{});return x}
+const hol=p=>{const m=M;return roh(m,p).then(entpacke).then(j=>{if(m!=M)throw 0;return j})};
+const gross=m=>m.dateien.reduce((s,d)=>s+d[1],0);let SP={},lad=null;
+async function speicher(){const s={};try{const c=await lager(),ks=new Set((await c.keys()).map(r=>r.url));for(const m of MO){const f=m.dateien.filter(d=>ks.has(new URL(ckey(m,d[0])).href));s[m.id]={n:f.length,b:f.reduce((a,d)=>a+d[1],0)}}}catch{}SP=s}
+const fest=m=>BUILT.some(x=>x.id==m.id&&x.stand==m.stand);let job=null;const wach=an=>{try{Geraet.wach(!!an)}catch{}};
+const jtext=()=>job.schritt=='rechnen'?'Wird auf dem Handy berechnet …':job.gesamt?`Lädt und rechnet: ${gb(job.geladen)} von ${gb(job.gesamt)}`:'Wird vorbereitet …';
+function hfLaden(id){if(job)return;job={id,teil:0};wach(1);const w=job.w=new Worker('rechner.js');const aus=async t=>{w.terminate();wach(0);const j=job;job=null;if(t){try{const c=await lager();for(const r of await c.keys())if(r.url.startsWith(`https://speicher.invalid/lokal/${id}/`))await c.delete(r)}catch{}}await speicher();if(location.hash=='#daten'){draw();const e=$('#h-'+id);if(t&&e)e.textContent=t}return j};job.aus=aus;
+ w.onerror=e=>aus('Abgebrochen: Der Arbeitsspeicher reicht vermutlich nicht. Schließe andere Apps und versuche es erneut.');
+ w.onmessage=async e=>{const d=e.data;if(!job)return;if(d.schritt=='fehler')return aus('Fehlgeschlagen ('+d.text.slice(0,60)+'). Prüfe die Verbindung und tippe erneut auf Laden.');if(d.schritt=='fertig'){LOK=LOK.filter(l=>l.id!=id);LOK.push({id,monat:id,name:hname(id),stand:'lokal',lokal:1,tage:d.tage,wtag:d.wtag,halte:d.halte,dateien:d.dateien});merkLok();MO=misch(MO.filter(m=>!m.lokal&&!fest(m)));await aus();monate();return}
+  Object.assign(job,d);const p=$('#hb'),t=$('#h-'+id);if(p)p.style.width=d.teil*100+'%';if(t)t.textContent=jtext()};
+ w.postMessage({monat:id,schluessel:`https://speicher.invalid/lokal/${id}/`,orteUrl:'orte.json',ice:['599','1206','618','103','204','644']});draw()}
+function daten(){const gh=MO.filter(m=>!m.lokal&&!fest(m));return `<div class="sign"><h2>Daten</h2></div>${APPNEU>Q.version&&REPO&&ONLINE?`<p class="demo">Eine neue App-Version ist da. <a style="color:inherit" href="https://github.com/${REPO}/releases/latest/download/bahn-statistik.apk">Jetzt herunterladen</a></p>`:''}
+ <p style="padding-block:14px">Monate kommen direkt von Hugging Face und werden auf deinem Handy berechnet. Danach geht alles offline. Lass die App dabei offen und nutze am besten WLAN.</p>
+ ${HFOK===false?`<p class="read">Hugging Face ist gerade nicht erreichbar. <button class="btn" id="hfneu">Erneut versuchen</button></p>`:HFOK===null&&!HF.length?'<p class="read">Monatsliste wird geladen …</p>':''}
+ <ul class="dl">${[...HF,...[...BUILT,...LOK].filter((m,i,a)=>!HF.some(h=>h.id==m.id)&&a.findIndex(x=>x.id==m.id)==i).map(m=>({id:m.id}))].sort((a,b)=>a.id<b.id?1:-1).map(f=>{const b=BUILT.find(m=>m.id==f.id),l=LOK.find(m=>m.id==f.id),j=job?.id==f.id;return `<li><i class="dot" style="margin:auto;background:var(${b||l?'--ok':'--line'})"></i><span>${hname(f.id)}<small id="h-${f.id}">${j?jtext():b?'in der App enthalten':l?'auf dem Handy, '+gb(gross(l)):'etwa '+gb(hmb(f))+' laden'}</small></span>${b?`<button class="btn" data-zeig="${f.id}">Ansehen</button>`:j?'<button class="btn" id="hstop">Abbrechen</button>':l?`<span style="display:flex;gap:6px"><button class="btn" data-zeig="${f.id}">Ansehen</button><button class="btn" data-hweg="${f.id}">Löschen</button></span>`:`<button class="btn" data-hf="${f.id}" ${job?'disabled':''}>Laden</button>`}${j?`<em><i id="hb" style="width:${job.teil*100}%"></i></em>`:''}</li>`}).join('')}</ul>
+ <section><h2>Vorgefertigt von GitHub</h2><p class="mut">Freiwillig: fertig berechnete Monate, Testläufe und App-Updates</p>${gh.length?`<ul class="dl">${gh.reverse().map(m=>{const s=SP[m.id]||{n:0,b:0},v=s.n==m.dateien.length,l=lad?.id==m.id;return `<li><i class="dot" style="margin:auto;background:var(${v?'--ok':'--line'})"></i><span>${esc(m.name)}<small id="t-${esc(m.id)}">${gb(gross(m))}${m.id=='test'?', nur online':v?', gespeichert':''}</small></span>${m.id=='test'?'<span></span>':l?`<button class="btn" data-ab="1">Abbrechen</button>`:v?`<button class="btn" data-weg="${esc(m.id)}">Löschen</button>`:`<button class="btn" data-lad="${esc(m.id)}" ${lad?'disabled':''}>Speichern</button>`}${l?`<em><i id="lb" style="width:0%"></i></em>`:''}</li>`}).join('')}</ul>`:''}<div class="add" style="margin-top:10px"><input id="repo" style="min-height:48px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:inherit;font:inherit;font-size:16px;padding-inline:12px" autocapitalize="off" autocomplete="off" spellcheck="false" aria-label="GitHub-Repository" placeholder="name/repository" value="${esc(REPO)}"><button class="btn" id="rok">Übernehmen und prüfen</button><p id="rst" aria-live="polite">${ONLINE===true?'Verbunden.':ONLINE===false?'Dieses Repository liefert noch keine Daten. Hugging Face geht trotzdem.':'Keine GitHub-Quelle eingetragen.'}</p></div>${okRepo(REPO)&&ONLINE?`<p><a style="color:var(--link)" href="https://github.com/${REPO}/actions">Läufe und Testlauf auf GitHub öffnen</a></p>`:''}<p class="mut" style="margin-top:10px">App-Version ${nf(Q.version)}</p></section>`}
+async function sichern(id){const m=MO.find(m=>m.id==id);lad={id,stop:false};draw();let g=0;const t=gross(m);try{for(const[p,n]of m.dateien){if(lad.stop)break;await roh(m,p);g+=n;const e=$('#lb');if(e){e.style.width=g/t*100+'%';$('#t-'+id).textContent=gb(g)+' von '+gb(t)}}}catch{lad.err=1}const f=lad.err;lad=null;await speicher();if(location.hash=='#daten'){draw();if(f)$('#t-'+id).textContent='Unterbrochen. Prüfe die Verbindung und tippe erneut auf Speichern.'}}
+async function online(){ONLINE=null;if(!okRepo(REPO)){MO=misch([]);return}try{const r=await fetch(basis()+'monate.json?t='+Date.now());if(!r.ok)throw 0;const j=await r.json();const l=j.monate.filter(m=>/^(20\d\d-\d\d|test)$/.test(m.id)&&/^20\d\d-\d\d$/.test(m.monat)&&/^\w+$/.test(m.stand)&&m.dateien.every(d=>/^[\w/-]+\.jz$/.test(d[0])));MO=misch(l);APPNEU=+j.app||0;ONLINE=true;try{localStorage.setItem('liste',JSON.stringify([REPO,l]))}catch{}}
+ catch{ONLINE=false;try{const[r,l]=JSON.parse(localStorage.getItem('liste'));MO=misch(r==REPO?l:[])}catch{MO=misch([])}}}
+const monate=()=>{$('#mon').innerHTML=[...MO].reverse().map(m=>`<option value="${esc(m.id)}" ${m.id==M.id?'selected':''}>${esc(m.name)}</option>`).join('')+'<option value="mehr">Andere Monate laden …</option>'};
+async function oeffne(m){const alt=M,sn=[D,ST,LN,TOP,ZG,LD,SH,IX];M=m;monate();app.innerHTML='<p style="padding-block:30px">Daten werden geladen …</p>';try{const a=await hol('daten.jz');D={};ST={};ZG=[];LD={};SH={};IX=null;day={};zq.id='';a.forEach(r=>{if(r.typ=='de')D[r.g]=r;else if(r.typ=='zug')ZG.push(r);else if(r.typ=='land')LN=r.namen;else if(r.typ=='top')TOP=r.s;else{const[i,n,l,o,z,la,lo,pz]=r.x;ST[i]={n,l,o,z,la,lo,pz}}});fav=fav.map(f=>{if(!f.startsWith('bf-')||ST[f.slice(3)])return f;const i=Object.keys(ST).find(i=>ST[i].n==f.slice(3));return i?'bf-'+i:f});draw(1)}
+ catch(e){if(M!=m)return;if(sn[0]){M=alt;[D,ST,LN,TOP,ZG,LD,SH,IX]=sn;monate();draw();const p=document.createElement('p');p.className='demo';p.textContent=m.name+' konnte nicht geladen werden. Prüfe deine Internetverbindung.';app.prepend(p)}else app.textContent='Die Daten konnten nicht geladen werden. Bitte starte die App neu.'}}
+$('#mon').onchange=e=>e.target.value=='mehr'?(monate(),location.hash='daten'):oeffne(MO.find(m=>m.id==e.target.value));
+app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.hf)hfLaden(b.dataset.hf);else if(b.id=='hstop')job?.aus('Abgebrochen');else if(b.id=='hfneu'){await hfListe();draw()}else if(b.dataset.zeig){const m=MO.find(m=>m.id==b.dataset.zeig);location.hash='deutschland';if(m!=M)oeffne(m)}else if(b.dataset.hweg){const id=b.dataset.hweg,m=LOK.find(l=>l.id==id),c=await lager();for(const[p]of m.dateien)await c.delete(ckey(m,p));LOK=LOK.filter(l=>l!=m);merkLok();await online();await speicher();if(M==m)await oeffne(BUILT.at(-1)||MO.at(-1));else{monate();draw()}}else if(b.dataset.lad)sichern(b.dataset.lad);else if(b.dataset.ab)lad.stop=true;else if(b.dataset.weg){const m=MO.find(m=>m.id==b.dataset.weg),c=await lager();for(const[p]of m.dateien)await c.delete(ckey(m,p));await speicher();draw()}
+ else if(b.id=='rok'){const v=$('#repo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/(\.git)?\/?$/,'');if(v&&!okRepo(v)){$('#rst').textContent='Bitte so eingeben: name/repository';return}REPO=v;try{localStorage.setItem('repo',v)}catch{}$('#rst').textContent='Wird geprüft …';await online();await speicher();monate();draw()}});
+const nrm=s=>String(s).toLowerCase().replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim(),uml=s=>s.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue');
+let IX,sq='',ort='Marl',pos=null;try{ort=localStorage.getItem('ort')||ort}catch{}
+const suche=q=>{IX??=Object.entries(ST).map(([id,s])=>({id,s,a:nrm(s.n),b:nrm(uml(s.n)),o:nrm(s.o),o2:nrm(uml(s.o)),h:/ Hbf$/.test(s.n)?0:1}));const w=nrm(q);if(!w)return[];const t=w.split(' ');
+ return IX.map(x=>{const all=` ${x.a} ${x.b} ${x.o} ${x.o2} ${x.s.pz||''}`;if(!t.every(k=>all.includes(k)))return;return[x.a==w||x.b==w?0:x.o==w||x.o2==w?1:x.a.startsWith(w)||x.b.startsWith(w)?2:t.every(k=>all.includes(' '+k))?3:4,x.h,x.a.length,x]}).filter(Boolean).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]).map(a=>a[3])};
+const km=(a,b,c,d)=>{const r=Math.PI/180,s=Math.sin((c-a)*r/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin((d-b)*r/2)**2;return 12742*Math.asin(Math.sqrt(s))};
+const mitte=v=>v.length&&{la:v.reduce((s,x)=>s+x.la,0)/v.length,lo:v.reduce((s,x)=>s+x.lo,0)/v.length};
+const stand=q=>{const all=Object.values(ST).filter(s=>s.la),w=nrm(q);if(!w)return;if(/^\d{3,5}$/.test(w)){for(let n=w.length;n>=3;n--){const v=all.filter(s=>s.pz?.startsWith(w.slice(0,n)));if(v.length)return{...mitte(v),t:'PLZ '+w+(n<w.length?' (ungefähr)':'')}}return}
+ const t=suche(q).filter(x=>x.s.la);if(!t.length)return;const e=t.filter(x=>x.o==w||x.o2==w);if(e.length){const l=e[0].s.l,v=e.filter(x=>x.s.l==l);return{...mitte(v.map(x=>x.s)),t:v[0].s.o}}return{la:t[0].s.la,lo:t[0].s.lo,t:t[0].s.n}};
+const zeile=(id,r)=>`<li><a href="#bf-${id}"><span><b>${esc(ST[id].n)}</b><small>${esc(ST[id].o)}, ${LN[ST[id].l]}</small></span><span>${r}</span></a></li>`;
+const gpsOk=()=>{try{return'geolocation'in navigator&&(document.permissionsPolicy||document.featurePolicy)?.allowsFeature('geolocation')!==false&&isSecureContext}catch{return false}};
+const naechste=p=>Object.entries(ST).filter(([,s])=>s.la).map(([i,s])=>[i,km(p.la,p.lo,s.la,s.lo)]).sort((a,b)=>a[1]-b[1]).slice(0,4).map(([i,k])=>zeile(i,k<1?nf(Math.round(k*100)*10)+' m':nf(k,1)+' km')).join('');
+function hits(){const el=$('#hits');if(!el)return;const r=sq.trim()?suche(sq):[],pl=!r.length&&/^\d{5}$/.test(sq.trim())&&stand(sq);if(pl){el.innerHTML='<li class="mut" style="padding-top:8px">Kein Bahnhof mit dieser PLZ. Ungefähr in der Nähe:</li>'+naechste(pl);return}el.innerHTML=sq.trim()?(r.slice(0,8).map(x=>zeile(x.id,'')).join('')||'<li class="read">Kein Bahnhof gefunden.</li>')+(r.length>8?`<li class="mut" style="padding-top:8px">${nf(r.length-8)} weitere. Tippe genauer.</li>`:''):''}
+function nah(){const el=$('#nah');if(!el)return;const p=pos||stand(ort);el.innerHTML=p?`<p class="mut" style="margin-top:10px">Nächste Bahnhöfe zu ${esc(p.t)}, Luftlinie</p><ul class="hit">${naechste(p)}</ul>`:'<p class="read">Diesen Ort kenne ich nicht. Versuche eine Postleitzahl oder einen größeren Ort.</p>'}
+const finden=()=>`<section class="find"><h2>Bahnhof suchen</h2><input id="sq" type="search" autocomplete="off" aria-label="Bahnhof, Ort oder Postleitzahl" placeholder="Name, Ort oder PLZ" value="${esc(sq)}"><ul class="hit" id="hits" aria-live="polite"></ul></section>
+ <section class="find" style="border-top:1px solid var(--line)"><h2>In meiner Nähe</h2>${gpsOk()?`<button class="btn" id="gps" style="margin-top:10px">Meinen Standort verwenden</button><p class="mut" id="gpst" aria-live="polite"></p>`:'<p class="mut">Kein GPS verfügbar. Gib einen Ort ein.</p>'}<input class="ort" id="ort" type="search" autocomplete="off" aria-label="Ort oder Postleitzahl" placeholder="Ort oder PLZ" value="${esc(ort)}"><div id="nah"></div></section>`;
+app.addEventListener('input',e=>{if(e.target.id=='sq'){sq=e.target.value;hits()}if(e.target.id=='ort'){ort=e.target.value;pos=null;try{localStorage.setItem('ort',ort)}catch{}nah()}});
+app.addEventListener('click',e=>{if(e.target.id!='gps')return;const t=$('#gpst');t.textContent='Standort wird gesucht …';navigator.geolocation.getCurrentPosition(p=>{pos={la:p.coords.latitude,lo:p.coords.longitude,t:'deinem Standort'};if($('#gpst'))$('#gpst').textContent='';nah()},()=>{if($('#gpst'))$('#gpst').textContent='Kein Standort verfügbar. Prüfe die Berechtigung und ob GPS an ist, oder gib unten einen Ort ein.'},{timeout:15000,maximumAge:60000})});
+const klass=r=>{const s=r[2],x=s.filter(a=>a[1]=='x').length,p=s.some(a=>a[1]=='p');if(x==s.length)return['x','Ausfall','--out'];if(x||p)return['p','Teil','--part'];const m=s.at(-1)[1];return m>=gr()?['l','+'+m,'--late']:['o','+'+Math.max(0,m),'--ok']};
+const zsum=z=>{const c={ok:0,late:0,p:0,x:0,u:0};z.runs.forEach(r=>c[{x:'x',p:'p',l:'late',o:'ok'}[klass(r)[0]]]++);return c};
+const name=(z,i)=>typeof i=='number'?z.stops[i]:i;
+function zug(z){const c=zsum(z),n=z.runs.length,di=Math.min(day[z.n]??Math.max(0,z.runs.findIndex(r=>klass(r)[0]!='o')),n-1),R=z.runs[di];
+ const av=z.stops.map((s,i)=>{const v=z.runs.flatMap(r=>r[2].filter(a=>a[0]===i&&typeof a[1]=='number').map(a=>a[1]));return[s,v.length?v.reduce((a,b)=>a+b)/v.length:0]}),mx=Math.max(...av.map(a=>a[1]),1);
+ return `<a class="back" href="#fahrten">Zurück zu Meine Fahrten</a><div class="sign"><div><h2>ICE ${z.n}</h2><p class="mut">${esc(z.stops[0])} – ${esc(z.stops.at(-1))}, ab ${z.ab} Uhr</p></div>${star('zug-'+z.n)}</div>
+ <div class="big" style="display:block"><div><b>${c.ok} von ${n}</b>Fahrten ohne Ausfall und am Ende pünktlich</div></div>${bar(c)}${key(c,n)}<div style="height:26px"></div>
+ <div class="two"><section><h2>Jeder Tag im ${MNAME()}</h2><p class="mut">Minuten am letzten Halt. Tippe auf einen Tag.</p><div class="cal">${TG.map(t=>`<span>${t}</span>`).join('')}${'<span></span>'.repeat((M.wtag+z.runs[0][0]-1)%7)}${Array.from({length:M.tage-z.runs[0][0]+1},(_,k)=>{const d=k+z.runs[0][0],i=z.runs.findIndex(r=>r[0]==d);if(i<0)return'<span></span>';const k2=klass(z.runs[i]);return `<button data-day="${i}" class="${i==di?'on':''}" style="background:var(${k2[2]})"><b>${d}</b>${k2[1]}</button>`}).join('')}</div>
+ <h3 style="margin-top:20px">Fahrt am ${R[0]}. ${MNAME()}</h3><ul class="run">${R[2].map(([i,m,e])=>{const x=m=='x',p=m=='p';return `<li><i class="dot" style="background:var(${x?'--out':p?'--part':m>=gr()?'--late':'--ok'})"></i><span>${esc(name(z,i))}</span><b>${x?'ausgefallen'+(e?', Ersatz vorhanden':''):p?'teilweise ausgefallen':m>0?'+'+m+' min':m<0?m+' min':'pünktlich'}</b></li>`}).join('')}</ul></section>
+ <section><h2>Wo der Zug Zeit verliert</h2><p class="mut">Durchschnittliche Verspätung je Halt, ohne Ausfälle</p><ul class="rk">${av.map(([s,v])=>`<li><a><span>${esc(s)}</span><b>${nf(v,1)} min</b><em style="width:${Math.max(0,v)/mx*100}%"></em></a></li>`).join('')}</ul></section></div>`}
+function fahrten(){const w=need(fav.filter(f=>ST[f.slice(3)]).map(f=>ST[f.slice(3)].l));const cs=fav.map(id=>{if(id.startsWith('zug-')){const z=ZG.find(z=>'zug-'+z.n==id);if(!z)return'';const c=zsum(z);return `<a class="card" href="#${id}"><div class="h"><span>ICE ${z.n}</span><span>${c.ok} von ${z.runs.length}</span></div><p class="mut">${esc(z.stops[0])} – ${esc(z.stops.at(-1))}</p>${bar(c)}<p>${c.ok} pünktlich, ${c.late} verspätet, ${c.p} teilweise, ${c.x} ganz ausgefallen</p></a>`}
+  const s=ST[id.slice(3)];if(!s)return'';const n=s.n,hr=s.d?rowsOf(s.d,'h',1):[],c=hr.length&&calc(tot(hr.map(r=>r[1])));return `<a class="card" href="#${id}"><div class="h"><span>${esc(n)}</span><span>${c?pc(c.hon):'–'}</span></div><p class="mut">Bahnhof, ehrlich pünktlich</p>${c?bar(c)+`<p>Ø ${nf(c.avg,1)} min Verspätung, ${pc((c.x+c.p)/c.k)} ganz oder teilweise ausgefallen</p>`:`<p>${s.d?'Diese Zugart hält hier nicht.':'Wird geladen …'}</p>`}</a>`}).join('');
+ return `${finden()}<section><h2>Gemerkt</h2><div class="cards">${cs||'<p>Noch nichts gemerkt. Öffne einen Bahnhof und tippe auf „Merken“.</p>'}</div></section>
+ ${w}<section><h2 style="margin-bottom:14px">Nach Region wählen</h2>${pick()}</section>
+ <section><h2 style="margin-bottom:14px">Zug ansehen</h2><div class="add"><label>ICE<select id="add"><option value="">Auswählen …</option>${ZG.map(z=>`<option value="zug-${z.n}">ICE ${z.n}: ${esc(z.stops[0])} – ${esc(z.stops.at(-1))}</option>`).join('')}</select></label></div></section>`}
+const opt=(v,t,s)=>`<option value="${esc(v)}" ${v==s?'selected':''}>${esc(t)}</option>`;
+function pick(){const all=Object.entries(ST).filter(([,s])=>LN[s.l]==sel.l),co=new Intl.Collator('de').compare,os=[...new Set(all.map(([,s])=>s.o))].sort(co),bs=all.filter(([,s])=>s.o==sel.o).sort((a,b)=>co(a[1].n,b[1].n));if(bs.length==1)sel.b=bs[0][0];
+ const az={};os.forEach(o=>(az[o[0].normalize('NFD')[0].toUpperCase()]??=[]).push(o));
+ return `<div class="add"><label>Region<select id="pl1">${LN.map(n=>opt(n,n,sel.l)).join('')}</select></label>
+ <label>Ort<select id="po"><option value="">Ort wählen …</option>${Object.entries(az).map(([k,v])=>`<optgroup label="${esc(k)}">${v.map(o=>opt(o,o,sel.o)).join('')}</optgroup>`).join('')}</select></label>
+ <label>Bahnhof<select id="pb" ${bs.length?'':'disabled'}><option value="">${bs.length?'Bahnhof wählen …':'Erst einen Ort wählen'}</option>${bs.map(([i,s])=>opt(i,s.n,sel.b)).join('')}</select></label>
+ <button class="btn go" id="go" ${sel.b?'':'disabled'}>Bahnhof ansehen</button></div>`}
+function draw(top){const ae=document.activeElement,ai=['sq','ort'].includes(ae?.id)&&ae.id;const h=location.hash.slice(1)||'fahrten',z=ZG.find(z=>'zug-'+z.n==h),b=h.startsWith('bf-')&&ST[h.slice(3)]&&h.slice(3);
+ app.innerHTML=z?zug(z):b?bf(b):h=='deutschland'?de():h=='daten'?daten():fahrten();$('#art').disabled=!!z;$('#fil').hidden=h=='daten';if(b&&$('#zb'))zugbox(b);hits();nah();if(ai&&$('#'+ai)){const f=$('#'+ai);f.focus({preventScroll:true});f.setSelectionRange(f.value.length,f.value.length)}
+ document.querySelectorAll('nav a').forEach(a=>a.hash=='#'+(h=='deutschland'||h=='daten'?h:'fahrten')?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(top)scrollTo(0,0)}
+app.addEventListener('click',e=>{const b=e.target.closest('[data-fav],[data-rank],[data-day],#go');if(!b)return;if(b.id=='go'){location.hash='bf-'+sel.b;return}const s=b.dataset;
+ if(s.fav){fav=fav.includes(s.fav)?fav.filter(f=>f!=s.fav):[...fav,s.fav];save()}else if(s.rank)rank=s.rank;else day[location.hash.slice(5)]=+s.day;draw()});
+app.addEventListener('change',e=>{const i=e.target.id,v=e.target.value;if(i=='rl'){rl=v;draw();return}if(/^(pl1|po|pb)$/.test(i)){sel=i=='pl1'?{l:v,o:'',b:''}:i=='po'?{...sel,o:v,b:''}:{...sel,b:v};try{localStorage.setItem('sel',JSON.stringify(sel))}catch{}draw();$('#'+i)?.focus();return}if(e.target.id=='add'&&e.target.value)location.hash=e.target.value});
+$('#art').onchange=()=>D&&draw();
+const setMin=(v,w)=>{const n=Math.round(+v);if(!(n>=1&&n<=60)){if(w)$('#gr').value=lim=Math.min(60,Math.max(1,n||lim))}else{lim=n;if(w)$('#gr').value=n}try{localStorage.setItem('min',lim)}catch{}if(D)draw()};
+$('#gr').oninput=e=>setMin(e.target.value);$('#gr').onchange=e=>setMin(e.target.value,1);$('#gr').onfocus=e=>e.target.select();$('#mi').onclick=()=>setMin(lim-1,1);$('#pl').onclick=()=>setMin(lim+1,1);
+const dunkel=new URLSearchParams(location.search).get('d');if(dunkel!=null)document.documentElement.dataset.theme=dunkel=='1'?'dark':'light';
+(async()=>{try{Q=await(await fetch('quelle.json')).json();BUILT=(await(await fetch('daten/monate.json')).json()).monate}catch{}REPO=Q.repo||'';try{REPO=localStorage.getItem('repo')||REPO}catch{}MO=misch([]);addEventListener('hashchange',()=>D&&draw(1));if(BUILT.length)await oeffne(BUILT.at(-1));
+ await Promise.all([online(),hfListe()]);await speicher();monate();const n=MO.filter(m=>m.id!='test').at(-1);if(n&&(n.id!=M.id||n.stand!=M.stand)&&!location.hash.startsWith('#bf'))await oeffne(n);else if(location.hash=='#daten')draw()})();
+}
+</script></body></html>

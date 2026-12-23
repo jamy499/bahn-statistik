@@ -1,0 +1,1 @@
+{"private":true,"dependencies":{"hyparquet":"1.35.3","fzstd":"0.1.1","esbuild":"0.28.2"},"scripts":{"bauen":"esbuild rechner.src.js --bundle --format=iife --platform=browser --minify-whitespace --outfile=../web/rechner.js"}}

@@ -1,0 +1,5 @@
+*.p12
+*.apk
+*.idsig
+__pycache__/
+node_modules/
