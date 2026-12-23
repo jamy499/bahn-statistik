@@ -1,4 +1,6 @@
 {
+  "automatik": false,
+  "rhythmus": "woche",
   "ab": "2026-01",
   "region": "alle",
   "busse": true,

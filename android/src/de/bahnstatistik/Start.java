@@ -36,6 +36,7 @@ public class Start extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         web.addJavascriptInterface(new Geraet(), "Geraet");
+        web.addJavascriptInterface(new GitHub(this), "GitHubApp");
         web.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
