@@ -124,11 +124,13 @@ def main():
     else: da = sorted(x['path'][-15:-8] for x in json.load(urllib.request.urlopen(HF % ('api/', 'tree'), timeout=60)) if re.search(r'data-\d{4}-\d\d\.parquet$', x['path']))
     idx = ziel / 'monate.json'; alt = {m['id']: m for m in json.load(open(idx, encoding='utf-8'))['monate']} if idx.exists() else {}
     auftrag = [(m, m, cfg) for m in da if m >= cfg['ab']]
-    if os.environ.get('TEST_MONAT'):
+    behalten = []
+    if os.environ.get('TEST_MONAT'):  # Testlauf: echte Monate unveraendert lassen
+        auftrag, behalten = [], [m for i, m in alt.items() if i != 'test']
         t = pruefen({**cfg, 'ab': os.environ['TEST_MONAT'], 'region': os.environ.get('TEST_REGION') or 'alle', 'busse': os.environ.get('TEST_BUSSE', 'true') == 'true'})
         if t['ab'] not in da: sys.exit('Diesen Monat gibt es nicht: ' + t['ab'])
         auftrag.append(('test', t['ab'], t))
-    neu, liste = False, []
+    neu, liste = False, behalten
     for id_, m, k in auftrag:
         a = alt.get(id_)
         if id_ != 'test' and a and a.get('stand') == stand and (ziel / id_ / 'daten.jz').exists(): liste.append(a); continue
