@@ -62,7 +62,7 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -y -q aapt apksigner zipalign dalvik-exchange libandroid-23-java >/dev/null
           export SCHLUESSEL="$RUNNER_TEMP/schluessel.p12"
           printf %s "$APK_SCHLUESSEL" | tr -d ' \r\n' | base64 -d > "$SCHLUESSEL"
-          android/bauen.sh ../aus "$APP_VERSION" bahn-statistik.apk
+          android/bauen.sh "$APP_VERSION" bahn-statistik.apk
           rm -f "$SCHLUESSEL"
       - name: APK veröffentlichen
         if: steps.plan.outputs.apk == 'ja'
