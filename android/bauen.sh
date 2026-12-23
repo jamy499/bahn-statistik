@@ -11,7 +11,7 @@ printf '{"repo":"%s","version":%d}' "${REPO:-}" "$VERSION" > "$T/assets/quelle.j
 echo '{"app":0,"monate":[]}' > "$T/assets/daten/monate.json"
 javac -nowarn -source 8 -target 8 -encoding UTF-8 -classpath "$JAR" -d "$T/klassen" $(find "$HIER/src" -name '*.java')
 dalvik-exchange --dex --min-sdk-version=26 --output="$T/dex/classes.dex" "$T/klassen"
-/usr/bin/aapt package -f -M "$HIER/AndroidManifest.xml" -S "$HIER/res" -A "$T/assets" -I "$JAR" --min-sdk-version 26 --target-sdk-version 34 \
+/usr/bin/aapt package -f -M "$HIER/AndroidManifest.xml" -S "$HIER/res" -A "$T/assets" -I "$JAR" --min-sdk-version 26 --target-sdk-version 33 \
   --version-code "$VERSION" --version-name "1.$VERSION" -0 arsc -0 jz -0 woff2 -F "$T/roh.apk"
 (cd "$T/dex" && /usr/bin/aapt add "$T/roh.apk" classes.dex >/dev/null)
 /usr/bin/zipalign -f 4 "$T/roh.apk" "$T/fertig.apk"

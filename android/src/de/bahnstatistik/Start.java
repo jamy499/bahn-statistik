@@ -2,10 +2,12 @@ package de.bahnstatistik;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
@@ -29,6 +31,8 @@ public class Start extends Activity {
         super.onCreate(b);
         web = new WebView(this);
         setContentView(web);
+        // Berechnung nicht drosseln, wenn die App im Hintergrund ist (ab Android 8)
+        try { WebView.class.getMethod("setRendererPriorityPolicy", int.class, boolean.class).invoke(web, 2, false); } catch (Exception e) { /* egal */ }
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -71,12 +75,34 @@ public class Start extends Activity {
         if (b == null || web.restoreState(b) == null) web.loadUrl("https://" + HOST + "/index.html?d=" + (nacht ? 1 : 0));
     }
 
-    /** Einzige Funktion fuer die Web-App: Bildschirm waehrend der Berechnung anlassen. */
+    volatile boolean arbeitet;
+
+    /** Funktionen fuer die Web-App: Hintergrunddienst waehrend des Ladens. */
     class Geraet {
-        @JavascriptInterface public void wach(final boolean an) {
-            runOnUiThread(new Runnable() { @Override public void run() { web.setKeepScreenOn(an); } });
+        @JavascriptInterface public void arbeit(final boolean an) {
+            runOnUiThread(new Runnable() { @Override public void run() { dienst(an); } });
+        }
+        @JavascriptInterface public void stand(String titel, String text, int prozent) {
+            if (arbeitet) Dienst.zeige(Start.this, Dienst.LAUFEND, Dienst.meldung(Start.this, titel, text, prozent, true));
+        }
+        @JavascriptInterface public void fertig(String titel, String text) {
+            Dienst.zeige(Start.this, Dienst.FERTIG, Dienst.meldung(Start.this, titel, text, 0, false));
         }
     }
+
+    void dienst(boolean an) {
+        if (an == arbeitet) return;
+        Intent i = new Intent(this, Dienst.class);
+        if (!an) { arbeitet = false; stopService(i); return; }
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2);
+        try {
+            Context.class.getMethod("startForegroundService", Intent.class).invoke(this, i);
+            arbeitet = true;
+        } catch (Exception e) { /* laeuft dann nur bei offener App weiter */ }
+    }
+
+    @Override protected void onDestroy() { dienst(false); web.destroy(); super.onDestroy(); }
 
     boolean darf() {
         return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -84,12 +110,12 @@ public class Start extends Activity {
     }
 
     @Override public void onRequestPermissionsResult(int n, String[] p, int[] e) {
-        if (wartet != null) { wartet.invoke(herkunft, darf(), false); wartet = null; }
+        if (n == 1 && wartet != null) { wartet.invoke(herkunft, darf(), false); wartet = null; }
     }
 
     @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); web.saveState(b); }
 
-    @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else super.onBackPressed(); }
+    @Override public void onBackPressed() { if (web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
 
     static String typ(String p) {
         if (p.endsWith(".html")) return "text/html";
